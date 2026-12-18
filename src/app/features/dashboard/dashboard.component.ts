@@ -139,6 +139,19 @@ import { AlertsService } from '../../core/services/alerts.service';
                   <input type="number" id="depositAmount" name="depositAmount" [(ngModel)]="listingModel.depositAmount" placeholder="24000" />
                 </div>
                 <div class="form-group">
+                  <label for="noticePeriodDays">Notice Period (Before Leaving)</label>
+                  <select id="noticePeriodDays" name="noticePeriodDays" [(ngModel)]="listingModel.noticePeriodDays">
+                    <option [ngValue]="undefined">Not Specified</option>
+                    <option [ngValue]="0">No Notice (0 Days)</option>
+                    <option [ngValue]="7">7 Days</option>
+                    <option [ngValue]="15">15 Days</option>
+                    <option [ngValue]="30">1 Month (30 Days)</option>
+                    <option [ngValue]="45">45 Days</option>
+                    <option [ngValue]="60">2 Months (60 Days)</option>
+                    <option [ngValue]="90">3 Months (90 Days)</option>
+                  </select>
+                </div>
+                <div class="form-group">
                   <label for="gender">Gender Preference</label>
                   <select id="gender" name="gender" [(ngModel)]="listingModel.genderPreference">
                     <option value="any">Any</option>
@@ -852,6 +865,7 @@ export class DashboardComponent implements OnInit {
     category: 'pg',
     rentAmount: 10000,
     depositAmount: 20000,
+    noticePeriodDays: 30,
     genderPreference: 'any',
     bathroomType: 'attached',
     furnishing: '',
@@ -940,6 +954,7 @@ export class DashboardComponent implements OnInit {
       category: 'pg',
       rentAmount: 10000,
       depositAmount: 20000,
+      noticePeriodDays: 30,
       genderPreference: 'any',
       bathroomType: 'attached',
       furnishing: '',
@@ -988,6 +1003,12 @@ export class DashboardComponent implements OnInit {
       curfewTime: this.listingModel.curfewTime?.trim() || undefined,
       availableFromDate: this.listingModel.availableFromDate?.trim() || undefined,
       depositAmount: this.listingModel.depositAmount || undefined,
+      noticePeriodDays:
+        this.listingModel.noticePeriodDays !== undefined &&
+        this.listingModel.noticePeriodDays !== null &&
+        (this.listingModel.noticePeriodDays as any) !== ''
+          ? Number(this.listingModel.noticePeriodDays)
+          : undefined,
       description: this.listingModel.description?.trim() || undefined,
       ac: this.listingModel.ac || undefined,
       furnishing: this.listingModel.furnishing?.trim() || undefined,

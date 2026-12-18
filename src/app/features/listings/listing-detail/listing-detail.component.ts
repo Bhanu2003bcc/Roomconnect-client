@@ -48,6 +48,10 @@ import { AuthService } from '../../../core/auth/auth.service';
                   <span class="label">Security Deposit</span>
                   <span class="val">₹{{ item.depositAmount || 'N/A' }}</span>
                 </div>
+                <div class="spec-card">
+                  <span class="label">Notice Period</span>
+                  <span class="val">{{ formatNoticePeriod(item.noticePeriodDays) }}</span>
+                </div>
                 <div class="spec-card" *ngIf="item.bathroomType">
                   <span class="label">Bathroom</span>
                   <span class="val">{{ item.bathroomType | uppercase }}</span>
@@ -564,6 +568,15 @@ export class ListingDetailComponent implements OnInit {
         this.tourLoading.set(false);
       }
     });
+  }
+
+  formatNoticePeriod(days?: number): string {
+    if (days === undefined || days === null) return 'Not Specified';
+    if (days === 0) return 'No Notice (0 Days)';
+    if (days === 30) return '1 Month (30 Days)';
+    if (days === 60) return '2 Months (60 Days)';
+    if (days === 90) return '3 Months (90 Days)';
+    return `${days} Days`;
   }
 
   showToast(msg: string, isError = false): void {

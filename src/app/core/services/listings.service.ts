@@ -11,6 +11,7 @@ export interface Listing {
   description?: string;
   rentAmount: number;
   depositAmount?: number;
+  noticePeriodDays?: number;
   bathroomType?: string;
   furnishing?: string;
   genderPreference: string;

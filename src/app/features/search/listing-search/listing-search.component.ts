@@ -64,6 +64,7 @@ declare const L: any;
           <div class="rent-inputs">
             <input
               type="number"
+              min="0"
               placeholder="Min"
               [(ngModel)]="filters.minRent"
               (change)="onFilterChange()"
@@ -72,6 +73,7 @@ declare const L: any;
             <span>to</span>
             <input
               type="number"
+              min="0"
               placeholder="Max"
               [(ngModel)]="filters.maxRent"
               (change)="onFilterChange()"
@@ -317,12 +319,17 @@ declare const L: any;
     .rent-field {
       background: var(--input-bg);
       border: 1px solid var(--input-border);
-      border-radius: 6px;
+      border-radius: 8px;
       color: var(--text-primary);
-      padding: 0.5rem;
+      padding: 0.5rem 0.65rem;
+      font-size: 0.85rem;
       width: 100%;
       outline: none;
-      transition: background 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+      transition: background 0.4s ease, color 0.4s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .rent-field:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(0, 242, 254, 0.15);
     }
     .checkbox-grid {
       display: grid;
