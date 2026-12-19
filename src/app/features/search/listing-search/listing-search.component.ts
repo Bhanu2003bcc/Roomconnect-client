@@ -1,7 +1,8 @@
-import { Component, inject, signal, OnInit, AfterViewInit } from '@angular/core';
+import { Component, inject, signal, OnInit, AfterViewInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
+import { Subject, Subscription, catchError, of, switchMap, tap } from 'rxjs';
 import { SearchService, SearchFilters } from '../../../core/services/search.service';
 import { FavoritesService } from '../../../core/services/favorites.service';
 import { AlertsService } from '../../../core/services/alerts.service';
@@ -28,10 +29,10 @@ declare const L: any;
             <button (click)="getUserLocation()" class="loc-btn" title="Use current location">📍 Use My Location</button>
           </div>
           <select id="radius" [(ngModel)]="filters.radiusKm" (change)="onFilterChange()" class="select-field">
-            <option [value]="2">Within 2 Km</option>
-            <option [value]="5">Within 5 Km</option>
-            <option [value]="10">Within 10 Km</option>
-            <option [value]="20">Within 20 Km</option>
+            <option [ngValue]="2">Within 2 Km</option>
+            <option [ngValue]="5">Within 5 Km</option>
+            <option [ngValue]="10">Within 10 Km</option>
+            <option [ngValue]="20">Within 20 Km</option>
           </select>
         </div>
 
@@ -173,7 +174,7 @@ declare const L: any;
             </div>
           } @empty {
             <div class="empty-state">
-              <p>No listings match your search filters.</p>
+              <p>{{ isSearching() ? 'Searching listings...' : 'No listings match your search filters.' }}</p>
             </div>
           }
         </div>
@@ -734,7 +735,7 @@ declare const L: any;
     }
   `]
 })
-export class ListingSearchComponent implements OnInit, AfterViewInit {
+export class ListingSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly authService = inject(AuthService);
   private readonly searchService = inject(SearchService);
   private readonly favoritesService = inject(FavoritesService);
@@ -743,8 +744,12 @@ export class ListingSearchComponent implements OnInit, AfterViewInit {
 
   viewMode = signal<'list' | 'map'>('list');
   listings = signal<any[]>([]);
+  isSearching = signal(false);
   favoritedIds = new Set<string>();
   toastMsg = signal('');
+
+  private readonly searchTrigger$ = new Subject<SearchFilters>();
+  private searchSub?: Subscription;
 
   // Default Noida center (approx coordinates)
   noidaLat = 28.62;
@@ -775,9 +780,34 @@ export class ListingSearchComponent implements OnInit, AfterViewInit {
   listingMarkers: any[] = [];
 
   ngOnInit(): void {
+    this.searchSub = this.searchTrigger$.pipe(
+      tap(() => this.isSearching.set(true)),
+      switchMap((snapshot) =>
+        this.searchService.search(snapshot).pipe(
+          catchError((err) => {
+            console.error('Search failed', err);
+            this.showToast('Search failed. Please try again.');
+            return of({ items: [] });
+          })
+        )
+      )
+    ).subscribe((res) => {
+      this.listings.set(res.items || []);
+      this.isSearching.set(false);
+      if (this.map) {
+        this.map.panTo([this.filters.lat, this.filters.lng]);
+        this.updateCenterMarkerAndCircle();
+        this.updateListingMarkers();
+      }
+    });
+
     this.getUserLocationOnInit();
     this.onFilterChange();
     this.loadFavorites();
+  }
+
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
   }
 
   ngAfterViewInit(): void {
@@ -912,7 +942,7 @@ export class ListingSearchComponent implements OnInit, AfterViewInit {
           const lng = position.coords.longitude;
           if (typeof L !== 'undefined') {
             const noidaBounds = L.latLngBounds([28.40, 77.20], [28.70, 77.55]);
-            if (noidaBounds.contains([lat, lng])) {
+            if (noidaBounds.contains([lat, lng]) && this.isDefaultCentre()) {
               this.filters.lat = lat;
               this.filters.lng = lng;
               this.onFilterChange();
@@ -996,20 +1026,11 @@ export class ListingSearchComponent implements OnInit, AfterViewInit {
   }
 
   onFilterChange(): void {
+    this.filters.page = 0;
     if (this.filters.radiusKm) {
       this.filters.radiusKm = +this.filters.radiusKm;
     }
-    this.searchService.search(this.filters).subscribe({
-      next: (res) => {
-        this.listings.set(res.items || []);
-        if (this.map) {
-          this.map.panTo([this.filters.lat, this.filters.lng]);
-          this.updateCenterMarkerAndCircle();
-          this.updateListingMarkers();
-        }
-      },
-      error: (err) => console.error('Search failed', err)
-    });
+    this.searchTrigger$.next({ ...this.filters });
   }
 
   toggleCategory(cat: string): void {
