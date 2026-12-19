@@ -63,6 +63,20 @@ export class ListingsService {
     return this.http.get(`${this.apiUrl}/my`, { params: { page, size } });
   }
 
+  generateAiDescription(payload: Partial<Listing> & { listingId?: string }): Observable<{
+    description: string;
+    highlights: string[];
+    formattedDescription: string;
+    model: string;
+  }> {
+    return this.http.post<{
+      description: string;
+      highlights: string[];
+      formattedDescription: string;
+      model: string;
+    }>(`${this.apiUrl}/ai-description`, payload);
+  }
+
   /**
    * Complete image upload pipeline to MinIO/R2:
    * 1. Request presigned URL

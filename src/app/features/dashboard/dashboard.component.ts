@@ -231,8 +231,19 @@ import { AlertsService } from '../../core/services/alerts.service';
                 </div>
 
                 <div class="form-group full-width">
-                  <label for="desc">Long Description</label>
-                  <textarea id="desc" name="desc" [(ngModel)]="listingModel.description" rows="3" placeholder="Provide details about roommates, security rules etc."></textarea>
+                  <div class="desc-header">
+                    <label for="desc">Long Description</label>
+                    <button
+                      type="button"
+                      (click)="generateAiDescription()"
+                      [disabled]="aiGenerating()"
+                      class="ai-gen-btn"
+                      title="Generate a description and highlights from your property details"
+                    >
+                      {{ aiGenerating() ? 'Generating...' : '✨ Generate with AI' }}
+                    </button>
+                  </div>
+                  <textarea id="desc" name="desc" [(ngModel)]="listingModel.description" rows="4" placeholder="Provide details about roommates, security rules etc."></textarea>
                 </div>
 
                 <div class="form-actions full-width">
@@ -480,6 +491,32 @@ import { AlertsService } from '../../core/services/alerts.service';
     .delete-icon:hover {
       opacity: 1;
       color: #ff1744;
+    }
+
+    .desc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .ai-gen-btn {
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.14), rgba(168, 85, 247, 0.18));
+      border: 1px solid rgba(0, 242, 254, 0.35);
+      color: var(--accent-cyan);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .ai-gen-btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+    .ai-gen-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     /* Favorites column styles */
@@ -845,6 +882,7 @@ export class DashboardComponent implements OnInit {
   // Forms Management
   showAddForm = signal(false);
   editMode = signal(false);
+  aiGenerating = signal(false);
   toastMsg = signal('');
   toastError = signal(false);
 
@@ -984,6 +1022,53 @@ export class DashboardComponent implements OnInit {
     if (this.listingModel.status !== 'available_from') {
       this.listingModel.availableFromDate = undefined;
     }
+  }
+
+  generateAiDescription(): void {
+    if (!this.listingModel.title || !this.listingModel.addressText || !this.listingModel.rentAmount) {
+      this.showToast('Please enter Title, Rent Amount, and Address before generating with AI.', true);
+      return;
+    }
+
+    this.aiGenerating.set(true);
+    const payload: any = {
+      listingId: this.editMode() ? this.listingModel.id : undefined,
+      title: this.listingModel.title,
+      category: this.listingModel.category,
+      rentAmount: this.listingModel.rentAmount,
+      depositAmount: this.listingModel.depositAmount || undefined,
+      noticePeriodDays:
+        this.listingModel.noticePeriodDays !== undefined &&
+        this.listingModel.noticePeriodDays !== null &&
+        (this.listingModel.noticePeriodDays as any) !== ''
+          ? Number(this.listingModel.noticePeriodDays)
+          : undefined,
+      bathroomType: this.listingModel.bathroomType || undefined,
+      furnishing: this.listingModel.furnishing?.trim() || undefined,
+      genderPreference: this.listingModel.genderPreference || 'any',
+      foodIncluded: this.listingModel.foodIncluded,
+      foodType: this.listingModel.foodIncluded ? (this.listingModel.foodType || 'veg') : undefined,
+      curfewTime: this.listingModel.curfewTime?.trim() || undefined,
+      ac: this.listingModel.ac || undefined,
+      wifi: this.listingModel.wifi,
+      parking: this.listingModel.parking,
+      laundry: this.listingModel.laundry,
+      addressText: this.listingModel.addressText
+    };
+    Object.keys(payload).forEach(k => payload[k] === undefined && delete payload[k]);
+
+    this.listingsService.generateAiDescription(payload).subscribe({
+      next: (res) => {
+        this.listingModel.description = res.formattedDescription;
+        this.aiGenerating.set(false);
+        this.showToast('AI description and highlights generated!');
+      },
+      error: (err) => {
+        const msg = err?.error?.message || 'Failed to generate AI description.';
+        this.showToast(msg, true);
+        this.aiGenerating.set(false);
+      }
+    });
   }
 
   saveListing(): void {
